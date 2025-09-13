@@ -46,7 +46,7 @@ URL: https://www.ibge.gov.br/explica/codigos-dos-municipios.php
 
 Primeiramente foi executado o script `src/hadoop_infnet/data-ingestion.py` a fim de realizar o download dos arquivos contindos na web e carregá-los no bucket da GCP.
 
-Após execução dos dado todos os arquivos foram ingeridos em uma camada `raw` no ambiente da nuvem da GCP.
+Após execução dos dados, todos os arquivos foram ingeridos em uma camada `raw` no ambiente da nuvem da GCP.
 
 ![bucket-gcp](imgs/bucket-gcp.png)
 
@@ -61,10 +61,40 @@ Para toda comunicação com o hive foi utilizado o `beeline`. Sendo assim, o seg
 ```bash
 beeline -u jdbc:hive2://localhost:10000/default -n thiago_braganca@cluster-infnet-m -d org.apache.hive.jdbc.HiveDriver
 ```
+E em seguida foi criado um database chamado `analytics`.
 
 ![connect-beeline](imgs/connect-beeline.png)
 
-Em seguida foi criado um database chamado `analytics`.
+Com o database criado, foram executadas as intruções DDL da tabelas
+
+```sql
+CREATE EXTERNAL TABLE tb_bolsa_familia (
+    cd_ibge STRING, 
+    dt_ano_mes STRING,
+    qt_familias_beneficiadas BIGINT,
+    vl_repassado DOUBLE,
+    vl_medio_beneficios DOUBLE
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/user/thiago_braganca/data/bf_data'
+TBLPROPERTIES ("skip.header.line.count"="1")
+;
+```
+
+```sql
+CREATE EXTERNAL TABLE tb_ibge_municipios (
+    cd_uf STRING,
+    ds_uf STRING,
+    cd_municipio STRING,
+    cd_municipio_completo STRING,
+    ds_municipio STRING
+)
+STORED AS PARQUET
+LOCATION '/user/thiago_braganca/data/ibge_data'
+;
+```
 
 ![show-tables](imgs/show-tables.png)
 
